@@ -180,21 +180,7 @@ Here is a step-by-step example of how to use **BlueForge** to reverse engineer a
 
 ---
 
-## 💡 Suggested Simple Names for the App
 
-Looking for a shorter, catchier, or more memorable name for this application? Here are top recommended suggestions:
-
-| Name | Vibe / Meaning | Description |
-| :--- | :--- | :--- |
-| **BleSnoop** 🌟 *(Recommended)* | Short, Catchy, Direct | Perfect for an app centered on sniffing, inspecting, and decoding BLE data. |
-| **BleTrace** 🌟 *(Recommended)* | Sleek, Professional | Highlights packet tracing, flow inspection, and protocol analysis. |
-| **GattSpy** | Playful, Memorable | Direct reference to GATT service inspection and packet spying. |
-| **BlueForge** | Powerful, Technical | Emphasizes crafting, building, and engineering custom BLE payloads. |
-| **BleScout** | Friendly, Clean | Connotes exploration, scanning, and discovering unknown BLE devices. |
-| **BluePulse** | Modern, Lightweight | Great short name focusing on live notifications and active signals. |
-| **OmniBLE** | Comprehensive | Ideal if you want a name that sounds like an all-in-one suite. |
-
----
 
 ## 🛡️ Safety & Disclaimer
 
