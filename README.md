@@ -180,7 +180,34 @@ Here is a step-by-step example of how to use **BlueForge** to reverse engineer a
 
 ---
 
+## 🔧 Troubleshooting: Scanning & Connection Recovery
 
+If no devices appear during scanning or your target BLE device fails to connect, follow this step-by-step recovery process:
+
+### 1. 📱 Disconnect from Other Devices (Most Common Cause)
+> [!IMPORTANT]
+> Most BLE peripherals **stop broadcasting advertising packets** as soon as they maintain an active connection with another host (e.g., your smartphone, companion app, or another PC).
+> - **Disconnect** the target device from your phone/tablet.
+> - Temporarily **turn off Bluetooth** on nearby smartphones to prevent background auto-reconnections.
+
+### 2. 🔌 Disconnect & Reset Link in BlueForge
+- If BlueForge was previously connected or stuck in a pending state, click the **Disconnect** button in the top bar.
+- Wait 2–3 seconds for the Windows Bluetooth stack to release GATT service handles.
+
+### 3. 🔄 Power Cycle the Peripheral
+- Turn your target BLE device **OFF** and then **ON** again.
+- Place it into **Pairing / Advertising Mode** if required by the hardware manufacturer (e.g., holding the Bluetooth button).
+
+### 4. ⏹️ Restart the Scan
+- In BlueForge's **Scanner** tab, click **Stop Scan**, wait 1 second, and click **Start Scan** to re-initialize the Windows BLE advertisement watcher.
+
+### 5. 💻 Windows Bluetooth Stack Quick Toggle
+- If Bluetooth devices are still not discovered by Windows:
+  1. Open Windows Quick Settings (`Win + A`).
+  2. Toggle **Bluetooth OFF**, wait 3 seconds, and toggle **Bluetooth ON**.
+  3. Verify Bluetooth permissions were accepted when launching BlueForge.
+
+---
 
 ## 🛡️ Safety & Disclaimer
 
