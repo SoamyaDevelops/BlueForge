@@ -1,0 +1,395 @@
+<Window x:Class="BlueForge.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:conv="clr-namespace:BlueForge.Converters"
+        xmlns:local="clr-namespace:BlueForge"
+        Title="BlueForge" Height="820" Width="1280" MinHeight="600" MinWidth="980"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <conv:BoolToVisibilityInverseConverter x:Key="BoolToVisibilityInverse"/>
+        <conv:DirectionToBrushConverter x:Key="DirectionToBrush"/>
+        <conv:NullToBoolConverter x:Key="NullToBool"/>
+        <conv:EnumEqualsConverter x:Key="EnumEquals"/>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility"/>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- ===================== Top Connection Bar ===================== -->
+        <Border DockPanel.Dock="Top" Background="{StaticResource BrushSurface}"
+                BorderBrush="{StaticResource BrushBorder}" BorderThickness="0,0,0,1" Padding="16,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Orientation="Horizontal" Grid.Column="0">
+                    <TextBlock Text="BlueForge" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <Ellipse Width="8" Height="8" Margin="16,0,8,0" VerticalAlignment="Center">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{StaticResource BrushError}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                        <Setter Property="Fill" Value="{StaticResource BrushSuccess}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock Text="{Binding ConnectionStatusText}" VerticalAlignment="Center" Foreground="{StaticResource BrushTextSecondary}"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Grid.Column="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                    <CheckBox Content="Auto Reconnect" IsChecked="{Binding AutoReconnect}" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <Button Grid.Column="3" Content="Disconnect" Command="{Binding DisconnectCommand}" Padding="16,6"/>
+            </Grid>
+        </Border>
+
+        <!-- ===================== Main Tabs ===================== -->
+        <TabControl Margin="12">
+
+            <!-- === Scanner === -->
+            <TabItem Header="Scanner">
+                <Grid DataContext="{Binding Scanner}" Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button Content="Start Scan" Style="{StaticResource AccentButton}" Command="{Binding StartScanCommand}" Margin="0,0,8,0"/>
+                        <Button Content="Stop Scan" Command="{Binding StopScanCommand}" Margin="0,0,16,0"/>
+                        <CheckBox Content="{Binding TargetName, StringFormat='Filter: {0}'}" IsChecked="{Binding FilterByTargetName}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                        <Button Content="Clear" Command="{Binding ClearCommand}" Margin="0,0,16,0"/>
+                        <Button Content="Connect Selected" Style="{StaticResource AccentButton}" Command="{Binding ConnectSelectedCommand}"/>
+                    </StackPanel>
+
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Device Name" Binding="{Binding Name}" Width="2*"/>
+                            <DataGridTextColumn Header="MAC Address" Binding="{Binding MacAddress}" Width="1.5*"/>
+                            <DataGridTextColumn Header="RSSI (dBm)" Binding="{Binding Rssi}" Width="*"/>
+                            <DataGridTextColumn Header="Last Seen" Binding="{Binding LastSeen, StringFormat='HH:mm:ss'}" Width="*"/>
+                            <DataGridTemplateColumn Header="" Width="120">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="Connect" Padding="10,3"
+                                                Command="{Binding DataContext.ConnectSelectedCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+
+            <!-- === GATT Explorer === -->
+            <TabItem Header="GATT Explorer">
+                <Grid DataContext="{Binding GattExplorer}" Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Button Grid.Row="0" Content="Discover Services" Style="{StaticResource AccentButton}"
+                            Command="{Binding DiscoverCommand}" HorizontalAlignment="Left" Margin="0,0,0,10"/>
+
+                    <TreeView Grid.Row="1" ItemsSource="{Binding Services}">
+                        <TreeView.ItemTemplate>
+                            <HierarchicalDataTemplate ItemsSource="{Binding Characteristics}">
+                                <TextBlock Text="{Binding DisplayName, StringFormat='Service: {0}'}" FontWeight="SemiBold"/>
+                                <HierarchicalDataTemplate.ItemTemplate>
+                                    <HierarchicalDataTemplate ItemsSource="{Binding Descriptors}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding DisplayName, StringFormat='Characteristic: {0}'}"/>
+                                            <TextBlock Text="{Binding PropertiesSummary, StringFormat=' — [{0}]'}" Foreground="{StaticResource BrushTextSecondary}" Margin="6,0,0,0"/>
+                                        </StackPanel>
+                                        <HierarchicalDataTemplate.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding DisplayName, StringFormat='Descriptor: {0}'}" Foreground="{StaticResource BrushTextSecondary}"/>
+                                            </DataTemplate>
+                                        </HierarchicalDataTemplate.ItemTemplate>
+                                    </HierarchicalDataTemplate>
+                                </HierarchicalDataTemplate.ItemTemplate>
+                            </HierarchicalDataTemplate>
+                        </TreeView.ItemTemplate>
+                    </TreeView>
+                </Grid>
+            </TabItem>
+
+            <!-- === Notifications === -->
+            <TabItem Header="Notifications">
+                <Grid DataContext="{Binding Notifications}" Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button Content="Subscribe (AE02)" Style="{StaticResource AccentButton}" Command="{Binding SubscribeCommand}" Margin="0,0,8,0"/>
+                        <Button Content="Unsubscribe" Command="{Binding UnsubscribeCommand}" Margin="0,0,16,0"/>
+                        <CheckBox Content="Auto Scroll" IsChecked="{Binding AutoScroll}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                        <Button Content="Clear" Command="{Binding ClearCommand}" Margin="0,0,8,0"/>
+                        <Button Content="Export TXT" Command="{Binding ExportTxtCommand}" Margin="0,0,8,0"/>
+                        <Button Content="Export JSON" Command="{Binding ExportJsonCommand}"/>
+                    </StackPanel>
+
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Notifications}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Timestamp" Binding="{Binding TimestampDisplay}" Width="Auto"/>
+                            <DataGridTextColumn Header="Direction" Binding="{Binding Direction}" Width="Auto"/>
+                            <DataGridTextColumn Header="Length" Binding="{Binding Length}" Width="Auto"/>
+                            <DataGridTextColumn Header="HEX" Binding="{Binding Hex}" Width="2*"/>
+                            <DataGridTextColumn Header="ASCII" Binding="{Binding Ascii}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+
+            <!-- === Write Console === -->
+            <TabItem Header="Write Console">
+                <StackPanel DataContext="{Binding WriteConsole}" Margin="8" MaxWidth="700" HorizontalAlignment="Left">
+                    <TextBlock Text="HEX PACKET" Style="{StaticResource SectionHeader}"/>
+                    <TextBox Text="{Binding HexInput, UpdateSourceTrigger=PropertyChanged}" FontSize="16" Padding="10"/>
+                    <TextBlock Text="{Binding ValidationMessage}" Foreground="{StaticResource BrushError}" Margin="0,6,0,0"
+                               Visibility="{Binding IsValid, Converter={StaticResource BoolToVisibilityInverse}}"/>
+                    <TextBlock Text="Examples: 00   |   01   |   A5 01 01   |   FF AA 55" Foreground="{StaticResource BrushTextSecondary}" Margin="0,10,0,16"/>
+                    <Button Content="Send (Write Without Response)" Style="{StaticResource AccentButton}"
+                            Command="{Binding SendCommand}" HorizontalAlignment="Left" Padding="20,8"/>
+                </StackPanel>
+            </TabItem>
+
+            <!-- === Packet Logger === -->
+            <TabItem Header="Packet Logger">
+                <Grid DataContext="{Binding PacketLogger}" Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button Command="{Binding TogglePauseCommand}" Margin="0,0,8,0">
+                            <Button.Content>
+                                <Binding Path="IsPaused" Converter="{x:Static local:PauseLabelConverter.Instance}"/>
+                            </Button.Content>
+                        </Button>
+                        <CheckBox Content="Auto Scroll" IsChecked="{Binding AutoScroll}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                        <Button Content="Clear" Command="{Binding ClearCommand}" Margin="0,0,8,0"/>
+                        <Button Content="Export TXT" Command="{Binding ExportTxtCommand}" Margin="0,0,8,0"/>
+                        <Button Content="Export JSON" Command="{Binding ExportJsonCommand}"/>
+                    </StackPanel>
+
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Packets}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Timestamp" Binding="{Binding TimestampDisplay}"/>
+                            <DataGridTemplateColumn Header="Dir">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Direction}" Foreground="{Binding Direction, Converter={StaticResource DirectionToBrush}}" FontWeight="Bold"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Length" Binding="{Binding Length}"/>
+                            <DataGridTextColumn Header="HEX" Binding="{Binding Hex}" Width="2*"/>
+                            <DataGridTextColumn Header="ASCII" Binding="{Binding Ascii}" Width="*"/>
+                            <DataGridTextColumn Header="Binary" Binding="{Binding Binary}" Width="2*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+
+            <!-- === Packet History === -->
+            <TabItem Header="Packet History">
+                <Grid DataContext="{Binding PacketHistory}" Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button Content="Resend" Style="{StaticResource AccentButton}" Command="{Binding ResendCommand}" Margin="0,0,8,0"/>
+                        <Button Content="Favorite / Unfavorite" Command="{Binding ToggleFavoriteCommand}" Margin="0,0,8,0"/>
+                        <Button Content="Delete" Command="{Binding DeleteCommand}"/>
+                    </StackPanel>
+
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding History}" SelectedItem="{Binding SelectedItem}">
+                        <DataGrid.Columns>
+                            <DataGridCheckBoxColumn Header="★" Binding="{Binding IsFavorite}"/>
+                            <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" IsReadOnly="False"/>
+                            <DataGridTextColumn Header="HEX" Binding="{Binding Hex}" Width="2*"/>
+                            <DataGridTextColumn Header="Sent At" Binding="{Binding SentAt, StringFormat='yyyy-MM-dd HH:mm:ss'}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+
+            <!-- === Protocol Analyzer === -->
+            <TabItem Header="Protocol Analyzer">
+                <Grid DataContext="{Binding ProtocolAnalyzer}" Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Button Content="Analyze Captured Packets" Style="{StaticResource AccentButton}"
+                            Command="{Binding AnalyzeCommand}" HorizontalAlignment="Left" Margin="0,0,0,10"/>
+
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Findings}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="Auto"/>
+                            <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="3*"/>
+                            <DataGridTextColumn Header="Confidence %" Binding="{Binding ConfidencePercent}" Width="Auto"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </TabItem>
+
+            <!-- === Brute Force === -->
+            <TabItem Header="Brute Force">
+                <Grid DataContext="{Binding BruteForce}" Margin="8" MaxWidth="760" HorizontalAlignment="Left">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Background="{StaticResource BrushSurfaceAlt}" BorderBrush="{StaticResource BrushWarning}"
+                            BorderThickness="1" Padding="12" Margin="0,0,0,16">
+                        <TextBlock TextWrapping="Wrap" Foreground="{StaticResource BrushWarning}">
+                            Brute force sweeps write one packet at a time with an enforced delay. The sweep automatically
+                            stops on disconnect, on an exception, or (optionally) on an unexpected notification. It never
+                            runs without an explicit Start and never spams packets continuously.
+                        </TextBlock>
+                    </Border>
+
+                    <UniformGrid Grid.Row="1" Columns="2" Rows="3" Margin="0,0,0,16">
+                        <StackPanel Margin="0,0,16,10">
+                            <TextBlock Text="KEY SIZE" Style="{StaticResource SectionHeader}"/>
+                            <ComboBox ItemsSource="{Binding KeySizes}" SelectedItem="{Binding KeySize}"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,10">
+                            <TextBlock Text="DELAY (ms)" Style="{StaticResource SectionHeader}"/>
+                            <ComboBox ItemsSource="{Binding DelayOptionsMs}" SelectedItem="{Binding DelayMs}"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,16,10">
+                            <TextBlock Text="RANGE START (HEX)" Style="{StaticResource SectionHeader}"/>
+                            <TextBox Text="{Binding RangeStartHex}"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,10">
+                            <TextBlock Text="RANGE END (HEX)" Style="{StaticResource SectionHeader}"/>
+                            <TextBox Text="{Binding RangeEndHex}"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,16,10">
+                            <TextBlock Text="PREFIX BYTES (OPTIONAL)" Style="{StaticResource SectionHeader}"/>
+                            <TextBox Text="{Binding PrefixHex}"/>
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,10">
+                            <TextBlock Text="SUFFIX BYTES (OPTIONAL)" Style="{StaticResource SectionHeader}"/>
+                            <TextBox Text="{Binding SuffixHex}"/>
+                        </StackPanel>
+                    </UniformGrid>
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,16">
+                        <CheckBox Content="Stop on Disconnect" IsChecked="{Binding StopOnDisconnect}" Margin="0,0,20,0"/>
+                        <CheckBox Content="Stop on Exception" IsChecked="{Binding StopOnException}" Margin="0,0,20,0"/>
+                        <CheckBox Content="Stop on Unexpected Notification" IsChecked="{Binding StopOnUnexpectedNotification}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,16">
+                        <Button Content="Start" Style="{StaticResource AccentButton}" Command="{Binding StartCommand}" Margin="0,0,8,0" Padding="20,8"/>
+                        <Button Content="Pause" Command="{Binding PauseCommand}" Margin="0,0,8,0" Padding="20,8"/>
+                        <Button Content="Resume" Command="{Binding ResumeCommand}" Margin="0,0,8,0" Padding="20,8"/>
+                        <Button Content="Stop" Command="{Binding StopCommand}" Margin="0,0,8,0" Padding="20,8"/>
+                        <Button Content="Restart from beginning" Command="{Binding RestartCommand}" Padding="20,8"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="4">
+                        <TextBlock Text="{Binding StatusText}" Margin="0,0,0,6"/>
+                        <ProgressBar Value="{Binding ProgressPercent, Mode=OneWay}" Minimum="0" Maximum="100" Margin="0,0,0,6"/>
+                        <TextBlock Text="{Binding CurrentValue, StringFormat='Current value: 0x{0:X}'}" Foreground="{StaticResource BrushTextSecondary}"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="5" Margin="0,16,0,8">
+                        <CheckBox Content="Enable Microphone Graph (shows volume spikes on HEX send)" IsChecked="{Binding IsAudioGraphEnabled}"/>
+                    </StackPanel>
+
+                    <Border Grid.Row="6" Height="100" Background="{StaticResource BrushSurfaceAlt}" BorderBrush="{StaticResource BrushBorder}" BorderThickness="1" 
+                            Visibility="{Binding IsAudioGraphEnabled, Converter={StaticResource BoolToVisibility}}">
+                        <Canvas ClipToBounds="True">
+                            <Polyline Points="{Binding AudioGraphPoints}" Stroke="{StaticResource BrushAccent}" StrokeThickness="2" />
+                            <ItemsControl ItemsSource="{Binding CommandMarkers}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <Canvas />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Canvas>
+                                            <Line X1="0" Y1="0" X2="0" Y2="100" Stroke="{StaticResource BrushWarning}" StrokeThickness="1" Opacity="0.8"/>
+                                            <TextBlock Text="{Binding Text}" Foreground="{StaticResource BrushWarning}" FontSize="10" Margin="3,2,0,0"/>
+                                        </Canvas>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                                <ItemsControl.ItemContainerStyle>
+                                    <Style TargetType="ContentPresenter">
+                                        <Setter Property="Canvas.Left" Value="{Binding CanvasLeft}" />
+                                    </Style>
+                                </ItemsControl.ItemContainerStyle>
+                            </ItemsControl>
+                        </Canvas>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- === Packet Builder === -->
+            <TabItem Header="Packet Builder">
+                <StackPanel DataContext="{Binding PacketBuilder}" Margin="8" MaxWidth="700" HorizontalAlignment="Left">
+                    <TextBlock Text="HEX EDITOR" Style="{StaticResource SectionHeader}"/>
+                    <TextBox Text="{Binding HexText, UpdateSourceTrigger=PropertyChanged}" FontSize="15" Padding="10" Margin="0,0,0,14"/>
+
+                    <TextBlock Text="ASCII EDITOR" Style="{StaticResource SectionHeader}"/>
+                    <TextBox Text="{Binding AsciiText, UpdateSourceTrigger=PropertyChanged}" FontSize="15" Padding="10" Margin="0,0,0,14"/>
+
+                    <Button Content="Recalculate Checksums" Command="{Binding RecalculateChecksumsCommand}" HorizontalAlignment="Left" Margin="0,0,0,14"/>
+
+                    <TextBlock Text="CHECKSUM / CRC CANDIDATES" Style="{StaticResource SectionHeader}"/>
+                    <DataGrid ItemsSource="{Binding ChecksumCandidates}" MaxHeight="260">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Algorithm" Binding="{Binding Key}" Width="2*"/>
+                            <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </TabItem>
+
+            <!-- === Logs === -->
+            <TabItem Header="Logs">
+                <Grid DataContext="{Binding AppLogs}" Margin="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button Content="Clear" Command="{Binding ClearCommand}" Margin="0,0,8,0"/>
+                        <Button Content="Export" Command="{Binding ExportCommand}"/>
+                    </StackPanel>
+
+                    <ListBox Grid.Row="1" ItemsSource="{Binding Entries}" DisplayMemberPath="Display"/>
+                </Grid>
+            </TabItem>
+
+        </TabControl>
+    </DockPanel>
+</Window>
